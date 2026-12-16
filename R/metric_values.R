@@ -8726,38 +8726,53 @@ metric.values.macrophytes <- function(myDF,
     , depth_macro_max = max(SAMP_DEPTH[
         !is.na(SAMP_DEPTH) &
         !is.na(TAXAID) &
-        N_TAXA != 0], na.rm = TRUE)
+        N_TAXA > 0],
+        na.rm = TRUE)
+    , depth_macro_q99 = quantile(SAMP_DEPTH[
+      !is.na(SAMP_DEPTH) &
+        !is.na(TAXAID) &
+        N_TAXA > 0],
+      probs = 0.99,
+      na.rm = TRUE)
     , depth_macro_mean = mean(SAMP_DEPTH[
         !is.na(SAMP_DEPTH) &
         !is.na(TAXAID) &
-        N_TAXA != 0], na.rm = TRUE)
+        N_TAXA > 0],
+        na.rm = TRUE)
     #### Points
     ##### all points
     , n_points_total = dplyr::n_distinct(POINTID, na.rm = TRUE)
-    ##### points lte max depth of plants
+    ##### points lte q99 depth of plants
     , n_points_littoral =
       dplyr::n_distinct(POINTID[
         !is.na(SAMP_DEPTH) &
-        !is.na(depth_macro_max) &
-        SAMP_DEPTH <= depth_macro_max], na.rm = TRUE)
+        !is.na(depth_macro_q99) &
+        SAMP_DEPTH <= depth_macro_q99],
+        na.rm = TRUE)
     ##### points with plants
     , n_points_macro =
       dplyr::n_distinct(POINTID[
         !is.na(SAMP_DEPTH) &
-        !is.na(depth_macro_max) &
-        SAMP_DEPTH <= depth_macro_max &
+        !is.na(depth_macro_q99) &
+        SAMP_DEPTH <= depth_macro_q99 &
         !is.na(TAXAID) &
-        N_TAXA != 0], na.rm = TRUE)
+        N_TAXA > 0], na.rm = TRUE)
     ##### percent coverage of macros
     , p_ptstotal_macro = 100 * n_points_macro / n_points_total
     , p_ptslittoral_macro = 100 * n_points_macro / n_points_littoral
     #### General ----
-    , nt_total = dplyr::n_distinct(TAXAID[N_TAXA != 0])
-    , nt_total_nonvisual = dplyr::n_distinct(TAXAID[N_TAXA > 0])
+    , nt_total = dplyr::n_distinct(TAXAID[N_TAXA > 0])
+    , nt_total_visual = dplyr::n_distinct(TAXAID[N_TAXA != 0])
     , ni_total = sum(N_TAXA[N_TAXA > 0], na.rm = TRUE)
+    , nt_Tol_assigned = dplyr::n_distinct(TAXAID[N_TAXA > 0 &
+                                                   !is.na(TOLERANCE)])
+    , nt_GF_assigned = dplyr::n_distinct(TAXAID[N_TAXA > 0 &
+                                                  !is.na(GROWTHFORM)])
+    , pt_Tol_assigned = 100 * nt_Tol_assigned / nt_total
+    , pt_GF_assigned = 100 * nt_GF_assigned / nt_total
     #### Diversity----
     # -1 = visual
-    , samp_mean_rake_density = mean(N_TAXA_RAKE, na.rm = TRUE)
+    , samp_mean_rake_density = mean(N_TAXA_RAKE[N_TAXA > 0], na.rm = TRUE)
     , n_macro = sum(N_TAXA != 0)
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     # "-1" messing up calc of sum
@@ -8783,44 +8798,44 @@ metric.values.macrophytes <- function(myDF,
     # Hmax = log(nt_total)
     # H / Hmax
     , x_Evenness = x_Shan_e / log(nt_total)
-    #### Points, Genus----
-    , n_ptstotal_Gen_Bidens = dplyr::n_distinct(POINTID[GENUS == "BIDENS"], na.rm = TRUE)
-    , n_ptstotal_Gen_Brasen = dplyr::n_distinct(POINTID[GENUS == "BRASENIA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Cerato = dplyr::n_distinct(POINTID[GENUS == "CERATOPHYLLUM"], na.rm = TRUE)
-    , n_ptstotal_Gen_Chara = dplyr::n_distinct(POINTID[GENUS == "CHARA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Dulich = dplyr::n_distinct(POINTID[GENUS == "DULICHIUM"], na.rm = TRUE)
-    , n_ptstotal_Gen_Eleoch = dplyr::n_distinct(POINTID[GENUS == "ELEOCHARIS"], na.rm = TRUE)
-    , n_ptstotal_Gen_Elodea = dplyr::n_distinct(POINTID[GENUS == "ELODEA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Erioca = dplyr::n_distinct(POINTID[GENUS == "ERIOCAULON"], na.rm = TRUE)
-    , n_ptstotal_Gen_Fontin = dplyr::n_distinct(POINTID[GENUS == "FONTINALIS"], na.rm = TRUE)
-    , n_ptstotal_Gen_Isoete = dplyr::n_distinct(POINTID[GENUS == "ISOETES"], na.rm = TRUE)
-    , n_ptstotal_Gen_Myriop = dplyr::n_distinct(POINTID[GENUS == "MYRIOPHYLLUM"], na.rm = TRUE)
-    , n_ptstotal_Gen_Najas = dplyr::n_distinct(POINTID[GENUS == "NAJAS"], na.rm = TRUE)
-    , n_ptstotal_Gen_Nitell = dplyr::n_distinct(POINTID[GENUS == "NITELLA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Nuphar = dplyr::n_distinct(POINTID[GENUS == "NUPHAR"], na.rm = TRUE)
-    , n_ptstotal_Gen_Nympae = dplyr::n_distinct(POINTID[GENUS == "NYMPAEA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Potamo = dplyr::n_distinct(POINTID[GENUS == "POTAMOGETON"], na.rm = TRUE)
-    , n_ptstotal_Gen_Sagitt = dplyr::n_distinct(POINTID[GENUS == "SAGITTARIA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Schoen = dplyr::n_distinct(POINTID[GENUS == "SCHOENOPLECTUS"], na.rm = TRUE)
-    , n_ptstotal_Gen_Sparga = dplyr::n_distinct(POINTID[GENUS == "SPARGANIUM"], na.rm = TRUE)
-    , n_ptstotal_Gen_Tolype = dplyr::n_distinct(POINTID[GENUS == "TOLYPELLA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Utricu = dplyr::n_distinct(POINTID[GENUS == "UTRICULARIA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Vallis = dplyr::n_distinct(POINTID[GENUS == "VALLISNERIA"], na.rm = TRUE)
-    , n_ptstotal_Gen_Zoster = dplyr::n_distinct(POINTID[GENUS == "ZOSTERELLA"], na.rm = TRUE)
+    # #### Points, Genus----
+    , n_ptstotal_Gen_Bidens = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "BIDENS"], na.rm = TRUE)
+    , n_ptstotal_Gen_Brasen = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "BRASENIA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Cerato = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "CERATOPHYLLUM"], na.rm = TRUE)
+    , n_ptstotal_Gen_Chara = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "CHARA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Dulich = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "DULICHIUM"], na.rm = TRUE)
+    , n_ptstotal_Gen_Eleoch = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "ELEOCHARIS"], na.rm = TRUE)
+    , n_ptstotal_Gen_Elodea = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "ELODEA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Erioca = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "ERIOCAULON"], na.rm = TRUE)
+    , n_ptstotal_Gen_Fontin = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "FONTINALIS"], na.rm = TRUE)
+    , n_ptstotal_Gen_Isoete = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "ISOETES"], na.rm = TRUE)
+    , n_ptstotal_Gen_Myriop = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "MYRIOPHYLLUM"], na.rm = TRUE)
+    , n_ptstotal_Gen_Najas = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "NAJAS"], na.rm = TRUE)
+    , n_ptstotal_Gen_Nitell = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "NITELLA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Nuphar = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "NUPHAR"], na.rm = TRUE)
+    , n_ptstotal_Gen_Nympae = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "NYMPAEA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Potamo = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "POTAMOGETON"], na.rm = TRUE)
+    , n_ptstotal_Gen_Sagitt = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "SAGITTARIA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Schoen = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "SCHOENOPLECTUS"], na.rm = TRUE)
+    , n_ptstotal_Gen_Sparga = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "SPARGANIUM"], na.rm = TRUE)
+    , n_ptstotal_Gen_Tolype = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "TOLYPELLA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Utricu = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "UTRICULARIA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Vallis = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "VALLISNERIA"], na.rm = TRUE)
+    , n_ptstotal_Gen_Zoster = dplyr::n_distinct(POINTID[N_TAXA >0 & GENUS == "ZOSTERELLA"], na.rm = TRUE)
     #### Points, GrowthForm----
-    , n_ptstotal_GF_A = dplyr::n_distinct(POINTID[GF_A == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_B = dplyr::n_distinct(POINTID[GF_B == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_E = dplyr::n_distinct(POINTID[GF_E == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_FF = dplyr::n_distinct(POINTID[GF_FF == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_FL = dplyr::n_distinct(POINTID[GF_FL == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_M = dplyr::n_distinct(POINTID[GF_M == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_SC = dplyr::n_distinct(POINTID[GF_SC == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_SF = dplyr::n_distinct(POINTID[GF_SF == TRUE], na.rm = TRUE)
-    , n_ptstotal_GF_SW = dplyr::n_distinct(POINTID[GF_SW == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_A = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_A == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_B = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_B == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_E = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_E == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_FF = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_FF == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_FL = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_FL == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_M = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_M == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_SC = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_SC == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_SF = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_SF == TRUE], na.rm = TRUE)
+    , n_ptstotal_GF_SW = dplyr::n_distinct(POINTID[N_TAXA >0 & GF_SW == TRUE], na.rm = TRUE)
     #### Points, Tolerance----
-    , n_ptstotal_Tol_T = dplyr::n_distinct(POINTID[TOL_T == TRUE], na.rm = TRUE)
-    , n_ptstotal_Tol_M = dplyr::n_distinct(POINTID[TOL_M == TRUE], na.rm = TRUE)
-    , n_ptstotal_Tol_S = dplyr::n_distinct(POINTID[TOL_S == TRUE], na.rm = TRUE)
+    , n_ptstotal_Tol_T = dplyr::n_distinct(POINTID[N_TAXA >0 & TOL_T == TRUE], na.rm = TRUE)
+    , n_ptstotal_Tol_M = dplyr::n_distinct(POINTID[N_TAXA >0 & TOL_M == TRUE], na.rm = TRUE)
+    , n_ptstotal_Tol_S = dplyr::n_distinct(POINTID[N_TAXA >0 & TOL_S == TRUE], na.rm = TRUE)
     #### Points, Macros, Percent, Genera ----
     , p_ptsmacro_Gen_Bidens = 100 * n_ptstotal_Gen_Bidens / n_points_macro
     , p_ptsmacro_Gen_Brasen = 100 * n_ptstotal_Gen_Brasen / n_points_macro
@@ -8859,44 +8874,121 @@ metric.values.macrophytes <- function(myDF,
     , p_ptsmacro_Tol_T = 100 * n_ptstotal_Tol_T / n_points_macro
     , p_ptsmacro_Tol_M = 100 * n_ptstotal_Tol_M / n_points_macro
     , p_ptsmacro_Tol_S = 100 * n_ptstotal_Tol_S / n_points_macro
-    #### Points, Total, Percent, Genera ----
-    , p_ptstotal_Gen_Bidens = 100 * n_ptstotal_Gen_Bidens / n_points_total
-    , p_ptstotal_Gen_Brasen = 100 * n_ptstotal_Gen_Brasen / n_points_total
-    , p_ptstotal_Gen_Cerato = 100 * n_ptstotal_Gen_Cerato / n_points_total
-    , p_ptstotal_Gen_Chara = 100 * n_ptstotal_Gen_Chara / n_points_total
-    , p_ptstotal_Gen_Dulich = 100 * n_ptstotal_Gen_Dulich / n_points_total
-    , p_ptstotal_Gen_Eleoch = 100 * n_ptstotal_Gen_Eleoch / n_points_total
-    , p_ptstotal_Gen_Elodea = 100 * n_ptstotal_Gen_Elodea / n_points_total
-    , p_ptstotal_Gen_Erioca = 100 * n_ptstotal_Gen_Erioca / n_points_total
-    , p_ptstotal_Gen_Fontin = 100 * n_ptstotal_Gen_Fontin / n_points_total
-    , p_ptstotal_Gen_Isoete = 100 * n_ptstotal_Gen_Isoete / n_points_total
-    , p_ptstotal_Gen_Myriop = 100 * n_ptstotal_Gen_Myriop / n_points_total
-    , p_ptstotal_Gen_Najas = 100 * n_ptstotal_Gen_Najas / n_points_total
-    , p_ptstotal_Gen_Nitell = 100 * n_ptstotal_Gen_Nitell / n_points_total
-    , p_ptstotal_Gen_Nuphar = 100 * n_ptstotal_Gen_Nuphar / n_points_total
-    , p_ptstotal_Gen_Nympae = 100 * n_ptstotal_Gen_Nympae / n_points_total
-    , p_ptstotal_Gen_Potamo = 100 * n_ptstotal_Gen_Potamo / n_points_total
-    , p_ptstotal_Gen_Sagitt = 100 * n_ptstotal_Gen_Sagitt / n_points_total
-    , p_ptstotal_Gen_Schoen = 100 * n_ptstotal_Gen_Schoen / n_points_total
-    , p_ptstotal_Gen_Sparga = 100 * n_ptstotal_Gen_Sparga / n_points_total
-    , p_ptstotal_Gen_Tolype = 100 * n_ptstotal_Gen_Tolype / n_points_total
-    , p_ptstotal_Gen_Utricu = 100 * n_ptstotal_Gen_Utricu / n_points_total
-    , p_ptstotal_Gen_Vallis = 100 * n_ptstotal_Gen_Vallis / n_points_total
-    , p_ptstotal_Gen_Zoster = 100 * n_ptstotal_Gen_Zoster / n_points_total
-    #### Points, Total, Percent, GrowthForm ----
-    , p_ptstotal_GF_A = 100 * n_ptstotal_GF_A / n_points_total
-    , p_ptstotal_GF_B = 100 * n_ptstotal_GF_B / n_points_total
-    , p_ptstotal_GF_E = 100 * n_ptstotal_GF_E / n_points_total
-    , p_ptstotal_GF_FF = 100 * n_ptstotal_GF_FF / n_points_total
-    , p_ptstotal_GF_FL = 100 * n_ptstotal_GF_FL / n_points_total
-    , p_ptstotal_GF_M = 100 * n_ptstotal_GF_M / n_points_total
-    , p_ptstotal_GF_SC = 100 * n_ptstotal_GF_SC / n_points_total
-    , p_ptstotal_GF_SF = 100 * n_ptstotal_GF_SF / n_points_total
-    , p_ptstotal_GF_SW = 100 * n_ptstotal_GF_SW / n_points_total
-    #### Points, Total, Percent, Tolerance ----
-    , p_ptstotal_Tol_T = 100 * n_ptstotal_Tol_T / n_points_total
-    , p_ptstotal_Tol_M = 100 * n_ptstotal_Tol_M / n_points_total
-    , p_ptstotal_Tol_S = 100 * n_ptstotal_Tol_S / n_points_total
+    #### Points, Littoral, Percent, Genera ----
+    , p_ptslittoral_Gen_Bidens = 100 * n_ptstotal_Gen_Bidens / n_points_littoral
+    , p_ptslittoral_Gen_Brasen = 100 * n_ptstotal_Gen_Brasen / n_points_littoral
+    , p_ptslittoral_Gen_Cerato = 100 * n_ptstotal_Gen_Cerato / n_points_littoral
+    , p_ptslittoral_Gen_Chara = 100 * n_ptstotal_Gen_Chara / n_points_littoral
+    , p_ptslittoral_Gen_Dulich = 100 * n_ptstotal_Gen_Dulich / n_points_littoral
+    , p_ptslittoral_Gen_Eleoch = 100 * n_ptstotal_Gen_Eleoch / n_points_littoral
+    , p_ptslittoral_Gen_Elodea = 100 * n_ptstotal_Gen_Elodea / n_points_littoral
+    , p_ptslittoral_Gen_Erioca = 100 * n_ptstotal_Gen_Erioca / n_points_littoral
+    , p_ptslittoral_Gen_Fontin = 100 * n_ptstotal_Gen_Fontin / n_points_littoral
+    , p_ptslittoral_Gen_Isoete = 100 * n_ptstotal_Gen_Isoete / n_points_littoral
+    , p_ptslittoral_Gen_Myriop = 100 * n_ptstotal_Gen_Myriop / n_points_littoral
+    , p_ptslittoral_Gen_Najas = 100 * n_ptstotal_Gen_Najas / n_points_littoral
+    , p_ptslittoral_Gen_Nitell = 100 * n_ptstotal_Gen_Nitell / n_points_littoral
+    , p_ptslittoral_Gen_Nuphar = 100 * n_ptstotal_Gen_Nuphar / n_points_littoral
+    , p_ptslittoral_Gen_Nympae = 100 * n_ptstotal_Gen_Nympae / n_points_littoral
+    , p_ptslittoral_Gen_Potamo = 100 * n_ptstotal_Gen_Potamo / n_points_littoral
+    , p_ptslittoral_Gen_Sagitt = 100 * n_ptstotal_Gen_Sagitt / n_points_littoral
+    , p_ptslittoral_Gen_Schoen = 100 * n_ptstotal_Gen_Schoen / n_points_littoral
+    , p_ptslittoral_Gen_Sparga = 100 * n_ptstotal_Gen_Sparga / n_points_littoral
+    , p_ptslittoral_Gen_Tolype = 100 * n_ptstotal_Gen_Tolype / n_points_littoral
+    , p_ptslittoral_Gen_Utricu = 100 * n_ptstotal_Gen_Utricu / n_points_littoral
+    , p_ptslittoral_Gen_Vallis = 100 * n_ptstotal_Gen_Vallis / n_points_littoral
+    , p_ptslittoral_Gen_Zoster = 100 * n_ptstotal_Gen_Zoster / n_points_littoral
+    #### Points, Littoral, Percent, GrowthForm ----
+    , p_ptslittoral_GF_A = 100 * n_ptstotal_GF_A / n_points_littoral
+    , p_ptslittoral_GF_B = 100 * n_ptstotal_GF_B / n_points_littoral
+    , p_ptslittoral_GF_E = 100 * n_ptstotal_GF_E / n_points_littoral
+    , p_ptslittoral_GF_FF = 100 * n_ptstotal_GF_FF / n_points_littoral
+    , p_ptslittoral_GF_FL = 100 * n_ptstotal_GF_FL / n_points_littoral
+    , p_ptslittoral_GF_M = 100 * n_ptstotal_GF_M / n_points_littoral
+    , p_ptslittoral_GF_SC = 100 * n_ptstotal_GF_SC / n_points_littoral
+    , p_ptslittoral_GF_SF = 100 * n_ptstotal_GF_SF / n_points_littoral
+    , p_ptslittoral_GF_SW = 100 * n_ptstotal_GF_SW / n_points_littoral
+    #### Points, Littoral, Percent, Tolerance ----
+    , p_ptslittoral_Tol_T = 100 * n_ptstotal_Tol_T / n_points_littoral
+    , p_ptslittoral_Tol_M = 100 * n_ptstotal_Tol_M / n_points_littoral
+    , p_ptslittoral_Tol_S = 100 * n_ptstotal_Tol_S / n_points_littoral
+    #### Taxa, N, Genus ----
+    , nt_Gen_Bidens = sum(N_TAXA[GENUS == "BIDENS"] > 0, na.rm = TRUE)
+    , nt_Gen_Brasen = sum(N_TAXA[GENUS == "BRASENIA"] > 0, na.rm = TRUE)
+    , nt_Gen_Cerato = sum(N_TAXA[GENUS == "CERATOPHYLLUM"] > 0, na.rm = TRUE)
+    , nt_Gen_Chara = sum(N_TAXA[GENUS == "CHARA"] > 0, na.rm = TRUE)
+    , nt_Gen_Dulich = sum(N_TAXA[GENUS == "DULICHIUM"] > 0, na.rm = TRUE)
+    , nt_Gen_Eleoch = sum(N_TAXA[GENUS == "ELEOCHARIS"] > 0, na.rm = TRUE)
+    , nt_Gen_Elodea = sum(N_TAXA[GENUS == "ELODEA"] > 0, na.rm = TRUE)
+    , nt_Gen_Erioca = sum(N_TAXA[GENUS == "ERIOCAULON"] > 0, na.rm = TRUE)
+    , nt_Gen_Fontin = sum(N_TAXA[GENUS == "FONTINALIS"] > 0, na.rm = TRUE)
+    , nt_Gen_Isoete = sum(N_TAXA[GENUS == "ISOETES"] > 0, na.rm = TRUE)
+    , nt_Gen_Myriop = sum(N_TAXA[GENUS == "MYRIOPHYLLUM"] > 0, na.rm = TRUE)
+    , nt_Gen_Najas = sum(N_TAXA[GENUS == "NAJAS"] > 0, na.rm = TRUE)
+    , nt_Gen_Nitell = sum(N_TAXA[GENUS == "NITELLA"] > 0, na.rm = TRUE)
+    , nt_Gen_Nuphar = sum(N_TAXA[GENUS == "NUPHAR"] > 0, na.rm = TRUE)
+    , nt_Gen_Nympae = sum(N_TAXA[GENUS == "NYMPAEA"] > 0, na.rm = TRUE)
+    , nt_Gen_Potamo = sum(N_TAXA[GENUS == "POTAMOGETON"] > 0, na.rm = TRUE)
+    , nt_Gen_Sagitt = sum(N_TAXA[GENUS == "SAGITTARIA"] > 0, na.rm = TRUE)
+    , nt_Gen_Schoen = sum(N_TAXA[GENUS == "SCHOENOPLECTUS"] > 0, na.rm = TRUE)
+    , nt_Gen_Sparga = sum(N_TAXA[GENUS == "SPARGANIUM"] > 0, na.rm = TRUE)
+    , nt_Gen_Tolype = sum(N_TAXA[GENUS == "TOLYPELLA"] > 0, na.rm = TRUE)
+    , nt_Gen_Utricu = sum(N_TAXA[GENUS == "UTRICULARIA"] > 0, na.rm = TRUE)
+    , nt_Gen_Vallis = sum(N_TAXA[GENUS == "VALLISNERIA"] > 0, na.rm = TRUE)
+    , nt_Gen_Zoster = sum(N_TAXA[GENUS == "ZOSTERELLA"] > 0, na.rm = TRUE)
+    #### Taxa, N, GrowthForm----
+    , nt_GF_A = sum(N_TAXA[GF_A == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_B = sum(N_TAXA[GF_B == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_E = sum(N_TAXA[GF_E == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_FF = sum(N_TAXA[GF_FF == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_FL = sum(N_TAXA[GF_FL == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_M = sum(N_TAXA[GF_M == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_SC = sum(N_TAXA[GF_SC == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_SF = sum(N_TAXA[GF_SF == TRUE] > 0, na.rm = TRUE)
+    , nt_GF_SW = sum(N_TAXA[GF_SW == TRUE] > 0, na.rm = TRUE)
+    #### Taxa, N, Tolerance----
+    , nt_Tol_T = sum(N_TAXA[TOL_T == TRUE] > 0, na.rm = TRUE)
+    , nt_Tol_M = sum(N_TAXA[TOL_M == TRUE] > 0, na.rm = TRUE)
+    , nt_Tol_S = sum(N_TAXA[TOL_S == TRUE] > 0, na.rm = TRUE)
+    #### Taxa, Percent, Genera ----
+    , pt_Gen_Bidens = 100 * nt_Gen_Bidens / nt_total
+    , pt_Gen_Brasen = 100 * nt_Gen_Brasen / nt_total
+    , pt_Gen_Cerato = 100 * nt_Gen_Cerato / nt_total
+    , pt_Gen_Chara = 100 * nt_Gen_Chara / nt_total
+    , pt_Gen_Dulich = 100 * nt_Gen_Dulich / nt_total
+    , pt_Gen_Eleoch = 100 * nt_Gen_Eleoch / nt_total
+    , pt_Gen_Elodea = 100 * nt_Gen_Elodea / nt_total
+    , pt_Gen_Erioca = 100 * nt_Gen_Erioca / nt_total
+    , pt_Gen_Fontin = 100 * nt_Gen_Fontin / nt_total
+    , pt_Gen_Isoete = 100 * nt_Gen_Isoete / nt_total
+    , pt_Gen_Myriop = 100 * nt_Gen_Myriop / nt_total
+    , pt_Gen_Najas = 100 * nt_Gen_Najas / nt_total
+    , pt_Gen_Nitell = 100 * nt_Gen_Nitell / nt_total
+    , pt_Gen_Nuphar = 100 * nt_Gen_Nuphar / nt_total
+    , pt_Gen_Nympae = 100 * nt_Gen_Nympae / nt_total
+    , pt_Gen_Potamo = 100 * nt_Gen_Potamo / nt_total
+    , pt_Gen_Sagitt = 100 * nt_Gen_Sagitt / nt_total
+    , pt_Gen_Schoen = 100 * nt_Gen_Schoen / nt_total
+    , pt_Gen_Sparga = 100 * nt_Gen_Sparga / nt_total
+    , pt_Gen_Tolype = 100 * nt_Gen_Tolype / nt_total
+    , pt_Gen_Utricu = 100 * nt_Gen_Utricu / nt_total
+    , pt_Gen_Vallis = 100 * nt_Gen_Vallis / nt_total
+    , pt_Gen_Zoster = 100 * nt_Gen_Zoster / nt_total
+    #### Taxa, Percent, GrowthForm ----
+    , pt_GF_A = 100 * nt_GF_A / nt_total
+    , pt_GF_B = 100 * nt_GF_B / nt_total
+    , pt_GF_E = 100 * nt_GF_E / nt_total
+    , pt_GF_FF = 100 * nt_GF_FF / nt_total
+    , pt_GF_FL = 100 * nt_GF_FL / nt_total
+    , pt_GF_M = 100 * nt_GF_M / nt_total
+    , pt_GF_SC = 100 * nt_GF_SC / nt_total
+    , pt_GF_SF = 100 * nt_GF_SF / nt_total
+    , pt_GF_SW = 100 * nt_GF_SW / nt_total
+    #### Taxa, Percent, Tolerance ----
+    , pt_Tol_T = 100 * nt_Tol_T / nt_total
+    , pt_Tol_M = 100 * nt_Tol_M / nt_total
+    , pt_Tol_S = 100 * nt_Tol_S / nt_total
+
 
   )## met.val.sample
 
@@ -8911,7 +9003,7 @@ metric.values.macrophytes <- function(myDF,
     # dplyr::mutate(N_TAXA = abs(N_TAXA)) |>
     # dplyr::mutate(N_TAXA_RAKE = abs(N_TAXA_RAKE)) |>
     # remove non-littoral sites
-    dplyr::filter(SAMP_DEPTH <= depth_macro_max) |>
+    dplyr::filter(SAMP_DEPTH <= depth_macro_q99) |>
     # rel abund
     dplyr::summarize(
       .by = c(SAMPLEID,
@@ -8945,7 +9037,7 @@ metric.values.macrophytes <- function(myDF,
   #   ## no data, ""
   #   dplyr::filter(SAMP_DEPTH != "") |>
   #   ## depth < max depth for SAMPLEID
-  #   dplyr::filter(SAMP_DEPTH <= depth_macro_max)
+  #   dplyr::filter(SAMP_DEPTH <= depth_macro_q99)
   #
   #
   # ## Metric Calc, POINTID ----

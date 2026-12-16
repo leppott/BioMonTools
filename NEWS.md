@@ -4,9 +4,18 @@ NEWS
 
 <!-- NEWS.md is generated from NEWS.Rmd. Please edit that file -->
 
-    #> Last Update: 2026-10-30 16:46:20.045873
+    #> Last Update: 2026-11-23 09:41:10.233986
 
 # Version History
+
+## Changes in version 1.3.2.9014 (2026-11-23)
+
+- refactor: plant metrics, Issue \#160
+  - change max depth to q99 depth
+  - might need to change numerator
+    - not all sites with plants included in some metrics (littoral)
+- docs: Update row and col info in documentation for data_bio2rarify,
+  Issue \#162
 
 ## Changes in version 1.3.2.9013 (2026-10-28)
 
