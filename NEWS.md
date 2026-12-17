@@ -4,18 +4,35 @@ NEWS
 
 <!-- NEWS.md is generated from NEWS.Rmd. Please edit that file -->
 
-    #> Last Update: 2026-11-23 09:41:10.233986
+    #> Last Update: 2026-12-17 12:15:58.419571
 
 # Version History
+
+## Changes in version 1.3.2.9015 (2026-12-17)
+
+- refactor, plant metrics, Issue \#160
+  - Use N_TAXA_RAKE instead of N_TAXA
+    - depth_macro_max
+    - depth_macro_q99
+    - depth_macro_mean
+    - samp_mean_rake_density
+  - p_ptslittoral_foo metrics add sample depth q99
+    - SAMP_DEPTH \<= depth_macro_q99
+  - nt_foo metrics convert from taxa to overall lake
+    - replace sum(N_TAXA… with n_distinct(TAXAID…
 
 ## Changes in version 1.3.2.9014 (2026-11-23)
 
 - refactor: plant metrics, Issue \#160
+
   - change max depth to q99 depth
   - might need to change numerator
     - not all sites with plants included in some metrics (littoral)
+
 - docs: Update row and col info in documentation for data_bio2rarify,
   Issue \#162
+
+- tests: Add test to check dimensions of data in package, Issue \#162
 
 ## Changes in version 1.3.2.9013 (2026-10-28)
 
