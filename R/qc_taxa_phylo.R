@@ -138,7 +138,10 @@ qc_taxa_phylo <- function(data,
   stopifnot(all(phylo_names %in% names(data)))
 
   # 00. Data Prep----
-  cols_phylo <- phylo_names
+  # Remove phylo columns that are all NA
+  cols_phylo <- phylo_names[!vapply(phylo_names,
+                                    function(col) all(is.na(data[[col]])),
+                                    logical(1))]
 
   # 01. unique_parent ----
   # run as a list since number of "phylo_name"s unknown
@@ -147,79 +150,92 @@ qc_taxa_phylo <- function(data,
 
   # get all combinations of parent and child
   len_cols_phylo <- length(cols_phylo)
-  df_pairs <- data.frame(
-    col_num_child = rep(2:len_cols_phylo, times = 1:(len_cols_phylo-1)),
-    col_num_parent  = unlist(lapply(2:len_cols_phylo,
-                               function(i) (i - 1):1)))
-  df_pairs$phylo_child  <- cols_phylo[df_pairs$col_num_child]
-  df_pairs$phylo_parent <- cols_phylo[df_pairs$col_num_parent]
-  df_pairs$check_name <- paste(df_pairs$phylo_child,
-                               df_pairs$phylo_parent,
-                               sep = "_")
+  if (len_cols_phylo < 2) {
+    df_unique_parent <- NULL
+  } else {
+    df_pairs <- data.frame(
+      col_num_child = rep(2:len_cols_phylo, times = 1:(len_cols_phylo-1)),
+      col_num_parent  = unlist(lapply(2:len_cols_phylo,
+                                 function(i) (i - 1):1)))
+    df_pairs$phylo_child  <- cols_phylo[df_pairs$col_num_child]
+    df_pairs$phylo_parent <- cols_phylo[df_pairs$col_num_parent]
+    df_pairs$check_name <- paste(df_pairs$phylo_child,
+                                 df_pairs$phylo_parent,
+                                 sep = "_")
 
-  # create results list
-  i_list <- vector("list", nrow(df_pairs))
-  names(i_list) <- df_pairs$check_name
+    # create results list
+    i_list <- vector("list", nrow(df_pairs))
+    names(i_list) <- df_pairs$check_name
 
-  for (i in seq_len(nrow(df_pairs))) {
-    # message(paste0(i, "; ", df_pairs[i, "check_name"]))
+    for (i in seq_len(nrow(df_pairs))) {
+      # message(paste0(i, "; ", df_pairs[i, "check_name"]))
 
-    i_list[[i]] <- data |>
-      # rename child column
-      dplyr::rename(child_name = dplyr::all_of(df_pairs[i, "phylo_child"])) |>
-      # add ranks
-      dplyr::mutate(child_rank = df_pairs[i, "phylo_child"]) |>
-      dplyr::mutate(parent_rank = df_pairs[i, "phylo_parent"]) |>
-      # calc
-      dplyr::group_by(child_name, child_rank, parent_rank) |>
-      dplyr::filter(!is.na(child_name)) |>
-      dplyr::summarize(parent_n = dplyr::n_distinct(.data[[df_pairs[i, "phylo_parent"]]]),
-                       parent_names = paste(sort(unique(.data[[df_pairs[i, "phylo_parent"]]])),
-                                              collapse = ", "),
-                       .groups = "drop")
-  }## FOR ~ i
+      i_list[[i]] <- data |>
+        # rename child column
+        dplyr::rename(child_name = dplyr::all_of(df_pairs[i, "phylo_child"])) |>
+        # add ranks
+        dplyr::mutate(child_rank = df_pairs[i, "phylo_child"]) |>
+        dplyr::mutate(parent_rank = df_pairs[i, "phylo_parent"]) |>
+        # calc
+        dplyr::group_by(child_name, child_rank, parent_rank) |>
+        dplyr::filter(!is.na(child_name)) |>
+        dplyr::summarize(parent_n = dplyr::n_distinct(.data[[df_pairs[i, "phylo_parent"]]]),
+                         parent_names = paste(sort(unique(.data[[df_pairs[i, "phylo_parent"]]])),
+                                                collapse = ", "),
+                         .groups = "drop")
+    }## FOR ~ i
 
-  df_unique_parent <- i_list |>
-    # combine element of list
-    # source is target_rank
-    dplyr::bind_rows() |>
-    # filter
-    dplyr::filter(parent_n > 1) |>
-    # filter if blank
-    drop_if_empty()
+    df_unique_parent <- i_list |>
+      # combine element of list
+      # source is target_rank
+      dplyr::bind_rows() |>
+      # filter
+      dplyr::filter(parent_n > 1) |>
+      # filter if blank
+      drop_if_empty()
+  }## IF ~ len_cols_phylo
 
 
   # 03. phylo_as_finalid ----
-  df_phylo_as_finalid <- data |>
-    # cols to keep
-    dplyr::select(dplyr::all_of(finalid), dplyr::all_of(cols_phylo)) |>
-    # pivot
-    tidyr::pivot_longer(cols = dplyr::all_of(cols_phylo),
-                        names_to = "phylo_level",
-                        values_to = "phylo_name") |>
-    # non blank
-    dplyr::filter(!is.na(phylo_name)) |>
-    # add count by phylo_level
-    dplyr::add_count(phylo_name, name = "n_phylo_name") |>
-    # unique
-    dplyr::distinct(.data[[finalid]],
-                    phylo_name,
-                    phylo_level,
-                    n_phylo_name) |>
-    # match final id
-    dplyr::mutate(match_finalid = phylo_name %in% data[, finalid]) |>
-    # cols 2 keep
-    dplyr::select(phylo_name, phylo_level, n_phylo_name, match_finalid) |>
-    # unique
-    dplyr::distinct(phylo_name, phylo_level, n_phylo_name, match_finalid) |>
-    # find issues, false and not blank
-    dplyr::filter(match_finalid == FALSE,
-                  phylo_name != "") |>
-    # add factor for sorting
-    dplyr::mutate(phylo_level = factor(phylo_level,
-                                       levels = cols_phylo)) |>
-    # sort
-    dplyr::arrange(phylo_level, phylo_name)
+  if (len_cols_phylo == 0) {
+    df_phylo_as_finalid <- dplyr::tibble(
+      phylo_name = character(0),
+      phylo_level = factor(character(0), levels = cols_phylo),
+      n_phylo_name = integer(0),
+      match_finalid = logical(0)
+    )
+  } else {
+    df_phylo_as_finalid <- data |>
+      # cols to keep
+      dplyr::select(dplyr::all_of(finalid), dplyr::all_of(cols_phylo)) |>
+      # pivot
+      tidyr::pivot_longer(cols = dplyr::all_of(cols_phylo),
+                          names_to = "phylo_level",
+                          values_to = "phylo_name") |>
+      # non blank
+      dplyr::filter(!is.na(phylo_name)) |>
+      # add count by phylo_level
+      dplyr::add_count(phylo_name, name = "n_phylo_name") |>
+      # unique
+      dplyr::distinct(.data[[finalid]],
+                      phylo_name,
+                      phylo_level,
+                      n_phylo_name) |>
+      # match final id
+      dplyr::mutate(match_finalid = phylo_name %in% data[, finalid]) |>
+      # cols 2 keep
+      dplyr::select(phylo_name, phylo_level, n_phylo_name, match_finalid) |>
+      # unique
+      dplyr::distinct(phylo_name, phylo_level, n_phylo_name, match_finalid) |>
+      # find issues, false and not blank
+      dplyr::filter(match_finalid == FALSE,
+                    phylo_name != "") |>
+      # add factor for sorting
+      dplyr::mutate(phylo_level = factor(phylo_level,
+                                         levels = cols_phylo)) |>
+      # sort
+      dplyr::arrange(phylo_level, phylo_name)
+  }## IF ~ len_cols_phylo
 
   # 02. phylo_unique_rank ----
   # duplicate phylo names
@@ -266,21 +282,32 @@ qc_taxa_phylo <- function(data,
   # 06. min_length----
   # error if have any non-ASCII
   if(nrow(df_phylo_nonascii) == 0) {
-    df_min_len <- data |>
-      # select cols to keep
-      dplyr::select(dplyr::any_of(c(finalid, cols_phylo))) |>
-      # pivot
-      tidyr::pivot_longer(
-        cols = dplyr::any_of(cols_phylo),
-        names_to = "phylo_level",
-        values_to = "phylo_name",
-        values_drop_na = TRUE) |>
-      # length
-      dplyr::mutate(len = nchar(phylo_name)) |>
-      # min_len
-      dplyr::mutate(qc_min_len = min_len < len) |>
-      # filter
-      dplyr::filter(qc_min_len == FALSE)
+    if (len_cols_phylo == 0) {
+      df_min_len <- data |>
+        dplyr::select(dplyr::any_of(finalid)) |>
+        dplyr::slice(0) |>
+        dplyr::as_tibble() |>
+        dplyr::mutate(phylo_level = character(0),
+                      phylo_name = character(0),
+                      len = integer(0),
+                      qc_min_len = logical(0))
+    } else {
+      df_min_len <- data |>
+        # select cols to keep
+        dplyr::select(dplyr::any_of(c(finalid, cols_phylo))) |>
+        # pivot
+        tidyr::pivot_longer(
+          cols = dplyr::any_of(cols_phylo),
+          names_to = "phylo_level",
+          values_to = "phylo_name",
+          values_drop_na = TRUE) |>
+        # length
+        dplyr::mutate(len = nchar(phylo_name)) |>
+        # min_len
+        dplyr::mutate(qc_min_len = min_len < len) |>
+        # filter
+        dplyr::filter(qc_min_len == FALSE)
+    }## IF ~ len_cols_phylo
   } else {
     df_min_len <- "ERROR; check for non-ASCII"
   }## IF ~ nrow(df_phylo_nonascii)
